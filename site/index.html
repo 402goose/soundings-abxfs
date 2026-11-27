@@ -114,10 +114,10 @@ function draw() {
     const x = margin + grain() * span, y = margin + grain() * span;
     brush.fillRect(x,y, grain() * 1.5 + .4, .7);
   }
+  brush.lineJoin = 'round';
   brush.strokeStyle = '#6b8271';
   brush.lineWidth = 1;
   brush.strokeRect(margin-9,margin-9,span+18,span+18);
-  brush.lineJoin = 'round';
   for (let i=0; i<37; i++) {
     brush.strokeStyle = i % 5 === 0 ? '#a7b99f' : '#426c61';
     brush.lineWidth = i % 5 === 0 ? 1.25 : .85;
