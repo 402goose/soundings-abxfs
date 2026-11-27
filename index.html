@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eee9db">
+<title>Soundings</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#eee9db;--ink:#263730;--muted:#56645c;--rule:#a9a895}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,serif}
+main{width:min(1240px,100%);margin:auto;padding:clamp(20px,5vw,64px);display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,2fr);grid-template-areas:"intro print" "control print";column-gap:clamp(22px,5vw,70px);align-content:center;min-height:100svh}
+h1{font-size:clamp(44px,7vw,85px);font-weight:400;letter-spacing:-.075em;line-height:.93;margin:0}
+p{font-size:19px;line-height:1.48;margin:24px 0 26px;color:var(--muted);max-width:24ch}
+header{grid-area:intro;align-self:end}
+figure{grid-area:print;margin:0;min-width:0}
+canvas{cursor:crosshair;display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid #243a32;background:#102823}
+figcaption,.control{font:12px/1.45 ui-monospace,SFMono-Regular,monospace}
+figcaption{display:flex;justify-content:space-between;gap:10px;color:var(--muted);margin-top:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.control{grid-area:control;align-self:start;border-top:1px solid var(--rule);padding-top:15px}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+input{width:100%;accent-color:#3a5b4f;margin:12px 0 16px;min-height:24px}
+button{min-height:44px;padding:8px 13px;border:1px solid var(--ink);background:transparent;color:inherit;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{background:var(--ink);color:var(--paper)}
+:focus-visible{outline:2px solid #516b5e;outline-offset:3px}
+@media(max-width:720px){main{grid-template-columns:1fr;grid-template-areas:"intro" "print" "control";row-gap:20px;min-height:auto;align-content:start}p{margin:13px 0 0;max-width:38ch}.control{padding-top:12px}input{margin:5px 0 9px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Soundings</h1>
+    <p>A hydrographic survey of a sea that never existed. Move the tide to find the waterline.</p>
+  </header>
+  <div class="control">
+    <label for="tide">Tide level <output id="level" for="tide">42%</output></label>
+    <input id="tide" type="range" min="0" max="100" value="42">
+    <div class="actions">
+      <button id="advance" type="button">New seabed</button>
+      <button id="save" type="button">Save print</button>
+    </div>
+  </div>
+  <figure>
+    <canvas id="chart" width="800" height="800" role="img" aria-label="An original bathymetric print with a highlighted tide contour">An abstract depth chart of an imaginary seabed.</canvas>
+    <figcaption><span id="edition">Chart 000046</span><span id="probe">Depth contours</span></figcaption>
+  </figure>
+</main>
+<script>
+'use strict';
+const chart = document.getElementById('chart');
+const brush = chart.getContext('2d');
+const tide = document.getElementById('tide');
+const level = document.getElementById('level');
+const edition = document.getElementById('edition');
+const side = 800, margin = 49, span = side - 2 * margin, n = 120;
+const field = document.createElement('canvas');
+field.width = field.height = side;
+const ink = field.getContext('2d');
+const probe = document.getElementById('probe');
+const palettes = [
+  {abyss: [10, 24, 37], shoal: [37, 68, 77], minor: '#487b86', major: '#acccbe', light: '#f6d499'},
+  {abyss: [8, 26, 24], shoal: [47, 77, 54], minor: '#4d7d6b', major: '#b4c7a1', light: '#f7d6a6'},
+  {abyss: [24, 21, 36], shoal: [75, 53, 69], minor: '#826b8c', major: '#d0b8c6', light: '#ffd0a4'},
+];
+const defaultState = [70, 42];
+const cornerOffsets = [[0,0],[1,0],[1,1],[0,1]];
+const match = /^#([a-f0-9]{1,8})-(100|[1-9]?[0-9])$/i.exec(location.hash);
+let [seed, water] = match ? [parseInt(match[1], 16), Number(match[2])] : defaultState;
+tide.value = water;
+
+function randomSource(origin) {
+  let state = origin >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function survey(key) {
+  const random = randomSource(key);
+  const angle = (random() - .5) * 2.5;
+  const sine = Math.sin(angle), cosine = Math.cos(angle);
+  const phase = random() * Math.PI * 2;
+  const offset = random() * .22 - .11;
+  const spurs = Array.from({length: 5}, () => ({
+    x: random() * 1.6 - .8, y: random() * 1.6 - .8,
+    height: (random() - .45) * .42, width: 8 + random() * 17,
+  }));
+  const palette = palettes[Math.floor(random() * palettes.length)];
+  const grid = Array.from({length: n + 1}, (_, j) => Array.from({length: n + 1}, (_, i) => {
+    const x = i / n * 2 - 1, y = j / n * 2 - 1;
+    const u0 = x * cosine - y * sine, v0 = x * sine + y * cosine;
+    const u = u0 + .15 * Math.sin(3 * v0 + phase) + .06 * Math.sin(7 * v0 - 2 * u0);
+    const v = v0 + .13 * Math.sin(4 * u0 - phase);
+    const ridge = Math.exp(-7 * ((u + .40 - offset) ** 2 + .42 * (v - .22) ** 2));
+    const trench = Math.exp(-5 * ((u - .43) ** 2 + .65 * (v + .17 - offset) ** 2));
+    const shoal = Math.exp(-13 * ((u + .04) ** 2 + (v + .60) ** 2));
+    const local = spurs.reduce((sum, p) => sum + p.height * Math.exp(-p.width *
+      ((u0 - p.x) ** 2 + (v0 - p.y) ** 2)), 0);
+    return .72 * ridge - .79 * trench + .29 * shoal + .24 * v + local
+      + .12 * Math.sin(3 * v + 2 * u + phase) + .03 * Math.sin(11 * u - 7 * v);
+  }));
+  return {grid, palette};
+}
+let {grid, palette} = survey(seed);
+
+function contour(context, depth) {
+  const step = span / n;
+  context.beginPath();
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const corners = [grid[y][x], grid[y][x+1], grid[y+1][x+1], grid[y+1][x]];
+    if (depth <= Math.min(...corners) || depth > Math.max(...corners)) continue;
+    const crossings = [];
+    for (let edge = 0; edge < 4; edge++) {
+      const next = (edge + 1) % 4, a = corners[edge], b = corners[next];
+      if ((a >= depth) === (b >= depth)) continue;
+      const t = (depth - a) / (b - a), from = cornerOffsets[edge], to = cornerOffsets[next];
+      crossings.push([margin + (x + from[0] + t * (to[0]-from[0])) * step,
+                      margin + (y + from[1] + t * (to[1]-from[1])) * step]);
+    }
+    if (crossings.length === 4 && ((corners.reduce((a,b) => a+b, 0) / 4 >= depth) === (corners[0] >= depth)))
+      crossings.push(crossings.shift());
+    for (let i = 0; i < crossings.length; i += 2) {
+      context.moveTo(...crossings[i]);
+      context.lineTo(...crossings[i+1]);
+    }
+  }
+  context.stroke();
+}
+function typeset() {
+  const {abyss, shoal, major, minor} = palette;
+  ink.fillStyle = 'rgb(' + abyss.join(',') + ')';
+  ink.fillRect(0, 0, side, side);
+  const relief = document.createElement('canvas');
+  relief.width = relief.height = n + 1;
+  const surface = relief.getContext('2d');
+  const pixels = surface.createImageData(n + 1, n + 1);
+  for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) {
+    const light = Math.min(1, Math.max(0, (grid[y][x] + .82) / 1.6));
+    const shade = light * (.68 + .32 * light);
+    const at = 4 * (y * (n + 1) + x);
+    for (let channel = 0; channel < 3; channel++)
+      pixels.data[at + channel] = abyss[channel] + (shoal[channel] - abyss[channel]) * shade;
+    pixels.data[at + 3] = 255;
+  }
+  surface.putImageData(pixels, 0, 0);
+  ink.drawImage(relief, margin, margin, span, span);
+  const grain = randomSource(seed ^ 0x915d);
+  ink.fillStyle = 'rgba(238,229,199,.16)';
+  for (let i = 0; i < 5700; i++) {
+    const x = margin + grain() * span, y = margin + grain() * span;
+    ink.fillRect(x, y, grain() * 1.6 + .25, .6);
+  }
+  ink.lineJoin = 'round';
+  ink.lineWidth = 1;
+  ink.strokeStyle = major;
+  ink.globalAlpha = .42;
+  ink.strokeRect(margin - 12, margin - 12, span + 24, span + 24);
+  ink.strokeRect(margin - 4, margin - 4, span + 8, span + 8);
+  ink.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const p = margin + i * span / 40;
+    const tick = i % 5 === 0 ? 8 : 4;
+    ink.moveTo(p, margin - 12);
+    ink.lineTo(p, margin - 12 + tick);
+    ink.moveTo(margin - 12, p);
+    ink.lineTo(margin - 12 + tick, p);
+    ink.moveTo(p, side - margin + 12);
+    ink.lineTo(p, side - margin + 12 - tick);
+  }
+  ink.stroke();
+  for (let i = 0; i < 53; i++) {
+    const indexed = i % 6 === 0;
+    ink.globalAlpha = indexed ? .68 : .74;
+    ink.strokeStyle = indexed ? major : minor;
+    ink.lineWidth = indexed ? 1.25 : .74;
+    contour(ink, -.86 + i * 1.72 / 52);
+  }
+  ink.globalAlpha = .84;
+  ink.fillStyle = major;
+  ink.font = '12px ui-monospace, monospace';
+  ink.textAlign = 'center';
+  ink.fillText('N', margin + 19, margin + 22);
+  ink.fillText('⊕', side - margin - 14, side - margin - 11);
+  ink.strokeStyle = major;
+  ink.beginPath();
+  ink.moveTo(margin + 19, margin + 31);
+  ink.lineTo(margin + 19, margin + 47);
+  ink.moveTo(margin + 15, margin + 34);
+  ink.lineTo(margin + 19, margin + 31);
+  ink.lineTo(margin + 23, margin + 34);
+  ink.stroke();
+  ink.globalAlpha = 1;
+}
+const waterline = () => -.55 + water * .011;
+let pendingFrame = 0;
+function draw() {
+  brush.drawImage(field, 0, 0);
+  const depth = waterline();
+  brush.lineJoin = 'round';
+  brush.strokeStyle = palette.light;
+  brush.globalAlpha = .20;
+  brush.lineWidth = 1;
+  contour(brush, depth - .026);
+  contour(brush, depth + .026);
+  brush.globalAlpha = .22;
+  brush.lineWidth = 7;
+  contour(brush, depth);
+  brush.globalAlpha = 1;
+  brush.lineWidth = 2.6;
+  contour(brush, depth);
+}
+function scheduleDraw() {
+  if (pendingFrame) return;
+  pendingFrame = requestAnimationFrame(() => {
+    pendingFrame = 0;
+    draw();
+  });
+}
+function update() {
+  const key = seed.toString(16).padStart(6, '0').toUpperCase();
+  edition.textContent = 'Chart ' + key;
+  level.value = water + '%';
+  chart.setAttribute('aria-label', 'Bathymetric chart ' + key + ' at ' + water + '% tide');
+  history.replaceState(null, '', '#' + seed.toString(16) + '-' + water);
+  scheduleDraw();
+}
+tide.addEventListener('input', () => { water = Number(tide.value); update(); });
+document.getElementById('advance').addEventListener('click', () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  ({grid, palette} = survey(seed));
+  typeset();
+  update();
+});
+chart.addEventListener('pointermove', (event) => {
+  const box = chart.getBoundingClientRect();
+  const x = Math.round(((event.clientX - box.left) * side / box.width - margin) * n / span);
+  const y = Math.round(((event.clientY - box.top) * side / box.height - margin) * n / span);
+  if (x < 0 || y < 0 || x > n || y > n) {
+    probe.textContent = 'Depth contours';
+    return;
+  }
+  const metres = Math.round((grid[y][x] - waterline()) * 80);
+  probe.textContent = metres ? Math.abs(metres) + ' m ' + (metres < 0 ? 'below' : 'above') + ' tide' : 'At waterline';
+});
+chart.addEventListener('pointerleave', () => { probe.textContent = 'Depth contours'; });
+document.getElementById('save').addEventListener('click', () => {
+  draw();
+  const link = document.createElement('a');
+  link.download = 'soundings-' + seed.toString(16) + '-' + water + '.png';
+  link.href = chart.toDataURL('image/png');
+  link.click();
+});
+typeset();
+update();
+</script>
+</body>
+</html>
