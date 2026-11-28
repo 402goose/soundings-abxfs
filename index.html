@@ -3,259 +3,645 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#eee9db">
-<title>Soundings</title>
+<meta name="theme-color" content="#111715">
+<meta name="description" content="Replay the survey, engraving and printing of a sea generated from one seed.">
+<title>Soundings · Three impressions of a sea</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:light;--paper:#eee9db;--ink:#263730;--muted:#56645c;--rule:#a9a895}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,serif}
-main{width:min(1240px,100%);margin:auto;padding:clamp(20px,5vw,64px);display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,2fr);grid-template-areas:"intro print" "control print";column-gap:clamp(22px,5vw,70px);align-content:center;min-height:100svh}
-h1{font-size:clamp(44px,7vw,85px);font-weight:400;letter-spacing:-.075em;line-height:.93;margin:0}
-p{font-size:19px;line-height:1.48;margin:24px 0 26px;color:var(--muted);max-width:24ch}
-header{grid-area:intro;align-self:end}
-figure{grid-area:print;margin:0;min-width:0}
-canvas{cursor:crosshair;display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid #243a32;background:#102823}
-figcaption,.control{font:12px/1.45 ui-monospace,SFMono-Regular,monospace}
-figcaption{display:flex;justify-content:space-between;gap:10px;color:var(--muted);margin-top:10px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.control{grid-area:control;align-self:start;border-top:1px solid var(--rule);padding-top:15px}
-label{display:flex;justify-content:space-between;align-items:center;gap:8px}
-input{width:100%;accent-color:#3a5b4f;margin:12px 0 16px;min-height:24px}
-button{min-height:44px;padding:8px 13px;border:1px solid var(--ink);background:transparent;color:inherit;font:inherit;cursor:pointer}
-button:hover,button:focus-visible{background:var(--ink);color:var(--paper)}
-:focus-visible{outline:2px solid #516b5e;outline-offset:3px}
-@media(max-width:720px){main{grid-template-columns:1fr;grid-template-areas:"intro" "print" "control";row-gap:20px;min-height:auto;align-content:start}p{margin:13px 0 0;max-width:38ch}.control{padding-top:12px}input{margin:5px 0 9px}}
+:root{color-scheme:dark;--ground:#111715;--faint:#1d2722;--ink:#eee7d7;--muted:#b8bfb0;--rule:#465148;--copper:#efaa81;--serif:Georgia,serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;background:radial-gradient(ellipse at 18% 10%,#233029 0,transparent 46rem),var(--ground);color:var(--ink);font:16px/1.55 var(--serif)}
+main{max-width:1320px;margin:auto;padding:clamp(18px,4.1vw,60px)}
+header{display:flex;justify-content:space-between;align-items:end;gap:1.5rem;padding:0 0 clamp(15px,3vw,28px);border-bottom:1px solid var(--rule)}
+h1,h2,p,figure{margin:0}
+h1{font-weight:400;line-height:.89;letter-spacing:-.084em;font-size:clamp(58px,10vw,126px)}
+header p{max-width:30ch;color:var(--muted);font-size:clamp(16px,2vw,21px);line-height:1.34;padding-bottom:.18rem}
+.gallery{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(248px,1fr);gap:clamp(18px,3vw,46px);align-items:start;padding-top:clamp(18px,3vw,30px)}
+figure{min-width:0}
+.plate{padding:clamp(4px,1vw,10px);border:1px solid #5b5a4c;background:#151e19;box-shadow:0 16px 60px #0007}
+canvas{display:block;width:100%;height:auto;aspect-ratio:960/980;background:#101917;cursor:crosshair;touch-action:pan-y}
+figcaption,.tools,.details{font:12px/1.55 var(--mono)}
+figcaption{display:flex;justify-content:space-between;gap:.55rem;color:var(--muted);padding:.62rem 0}
+figcaption output{text-align:right}
+section{min-width:0}
+.controls{display:grid;gap:1.1rem}
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+button{min-height:42px;padding:.44rem .65rem;border:1px solid var(--rule);border-radius:2px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.file-control{position:relative;display:grid;place-items:center;min-height:42px;border:1px solid var(--rule);padding:.44rem .65rem;cursor:pointer}
+.file-control:hover,.file-control:focus-within{border-color:var(--copper);background:var(--faint)}
+.file-control input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.stages button{padding:.35rem .18rem}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#172019}
+button:hover:not([aria-pressed=true]){background:var(--faint);border-color:var(--copper)}
+:focus-visible{outline:2px solid var(--copper);outline-offset:3px}
+.annotation{border-block:1px solid var(--rule);padding:.8rem 0}
+.annotation h2{font:400 clamp(23px,2.7vw,33px)/1.1 var(--serif);margin-bottom:.32rem}
+.annotation p{max-width:38ch;color:var(--muted);font-size:.94rem}
+.slider-head{display:flex;justify-content:space-between;gap:5px}
+input[type=range]{width:100%;accent-color:var(--copper);margin:5px 0 0;min-height:24px}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.details{color:var(--muted);padding-top:.55rem;border-top:1px solid var(--rule)}
+summary{cursor:pointer;color:var(--ink)}
+dl{margin:.6rem 0 0;display:grid;gap:.42rem}
+dl div{display:grid;grid-template-columns:minmax(56px,1fr) minmax(0,2fr);gap:.5rem}
+dt{color:var(--muted)}
+dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+#notice{min-height:1em;color:var(--copper)}
+@media(max-width:775px){
+  main{padding:18px 14px 25px}
+  header{display:block}
+  header p{margin-top:.75rem}
+  .gallery{grid-template-columns:1fr;gap:15px}
+  .tools{font-size:13px}
+  figcaption{font-size:11px}
+}
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>Soundings</h1>
-    <p>A hydrographic survey of a sea that never existed. Move the tide to find the waterline.</p>
+    <p>A sea in three impressions. Sound a depth, cut a contour, and watch a shoreline take ink.</p>
   </header>
-  <div class="control">
-    <label for="tide">Tide level <output id="level" for="tide">42%</output></label>
-    <input id="tide" type="range" min="0" max="100" value="42">
-    <div class="actions">
-      <button id="advance" type="button">New seabed</button>
-      <button id="save" type="button">Save print</button>
-    </div>
+  <div class="gallery">
+    <figure>
+      <div class="plate">
+        <canvas id="chart" width="960" height="980" tabindex="0" role="img"
+          aria-label="A procedural depth print. Click the map or use arrow keys to move its cross-section.">A bathymetric print and its measured cross-section.</canvas>
+      </div>
+      <figcaption><span id="edition"></span><output id="probe">Move over the plate to take a sounding.</output></figcaption>
+    </figure>
+    <section class="tools" aria-label="Printmaking controls">
+      <div class="controls">
+        <div class="stages" role="group" aria-label="Impression">
+          <button type="button" data-stage="0" aria-pressed="false">Survey</button>
+          <button type="button" data-stage="1" aria-pressed="false">Cut</button>
+          <button type="button" data-stage="2" aria-pressed="true">Print</button>
+        </div>
+        <div class="annotation">
+          <h2 id="stage-title">The inked impression</h2>
+          <p id="stage-note"></p>
+        </div>
+        <div>
+          <label class="slider-head" for="tide"><span>Tide</span><output id="level" for="tide"></output></label>
+          <input id="tide" type="range" min="0" max="100" value="44">
+        </div>
+        <div>
+          <label class="slider-head" for="transect"><span>Transect</span><output id="row-number" for="transect"></output></label>
+          <input id="transect" type="range" min="0" max="128" value="71">
+        </div>
+        <div class="actions">
+          <button id="replay" type="button">Replay the making</button>
+          <button id="advance" type="button">New seabed</button>
+          <button id="save" type="button">Save print</button>
+          <button id="record" type="button">Save survey record</button>
+          <label class="file-control"><span>Read a print</span><input id="read-print" type="file" accept="image/png"></label>
+        </div>
+        <details class="details">
+          <summary>Survey provenance</summary>
+          <dl>
+            <div><dt>Seed</dt><dd id="full-seed"></dd></div>
+            <div><dt>Form</dt><dd id="form"></dd></div>
+            <div><dt>Ink</dt><dd id="pigment"></dd></div>
+            <div><dt>Samples</dt><dd id="samples"></dd></div>
+            <div><dt>Fingerprint</dt><dd id="signature"></dd></div>
+            <div><dt>Version</dt><dd>SND/3</dd></div>
+          </dl>
+          <p>The punched margin records the seed, tide and transect in the print itself. Bring the saved PNG back to recover the sounding.</p>
+        </details>
+        <output id="notice" aria-live="polite"></output>
+      </div>
+    </section>
   </div>
-  <figure>
-    <canvas id="chart" width="800" height="800" role="img" aria-label="An original bathymetric print with a highlighted tide contour">An abstract depth chart of an imaginary seabed.</canvas>
-    <figcaption><span id="edition">Chart 000046</span><span id="probe">Depth contours</span></figcaption>
-  </figure>
 </main>
 <script>
 'use strict';
-const chart = document.getElementById('chart');
-const brush = chart.getContext('2d');
-const tide = document.getElementById('tide');
-const level = document.getElementById('level');
-const edition = document.getElementById('edition');
-const side = 800, margin = 49, span = side - 2 * margin, n = 120;
-const field = document.createElement('canvas');
-field.width = field.height = side;
-const ink = field.getContext('2d');
-const probe = document.getElementById('probe');
+// survey:model
+const gridSize = 128;
+const quantization = 4096;
+const algorithm = 'SND/3';
+const recordBytes = 44;
+const mark = [0x53,0x4e,0x44,0x33];
 const palettes = [
-  {abyss: [10, 24, 37], shoal: [37, 68, 77], minor: '#487b86', major: '#acccbe', light: '#f6d499'},
-  {abyss: [8, 26, 24], shoal: [47, 77, 54], minor: '#4d7d6b', major: '#b4c7a1', light: '#f7d6a6'},
-  {abyss: [24, 21, 36], shoal: [75, 53, 69], minor: '#826b8c', major: '#d0b8c6', light: '#ffd0a4'},
+  { name:'Copper / abyss', stops:[[7,19,22],[15,52,61],[66,80,73],[178,88,65],[236,166,107]], line:'#a2ae97', fine:'#548483', tide:'#ffcb8e', pale:'#e4dbc3' },
+  { name:'Oxide / bruised blue', stops:[[13,16,29],[32,47,72],[72,71,112],[138,77,111],[218,141,137]], line:'#a6a4c8', fine:'#79739e', tide:'#ffca9c', pale:'#e4dce0' },
+  { name:'Verdigris / sand', stops:[[8,21,19],[27,58,56],[73,99,74],[157,135,83],[231,189,116]], line:'#a9c0a1', fine:'#5a8773', tide:'#ffe1a2', pale:'#e6dec1' },
+  { name:'Charcoal / cinnabar', stops:[[23,21,26],[66,40,43],[113,57,54],[177,82,67],[239,150,111]], line:'#c9ada0', fine:'#aa705e', tide:'#ffd2a0', pale:'#ecd9cb' },
 ];
-const defaultState = [70, 42];
-const cornerOffsets = [[0,0],[1,0],[1,1],[0,1]];
-const match = /^#([a-f0-9]{1,8})-(100|[1-9]?[0-9])$/i.exec(location.hash);
-let [seed, water] = match ? [parseInt(match[1], 16), Number(match[2])] : defaultState;
-tide.value = water;
+const forms = ['Rift', 'Caldera', 'Fault shelves', 'Drifting banks'];
+const hex = (value) => (value >>> 0).toString(16).padStart(8, '0');
 
-function randomSource(origin) {
-  let state = origin >>> 0;
+function mixWord(value) {
+  value = Math.imul(value ^ value >>> 16, 0x21f0aaad);
+  value = Math.imul(value ^ value >>> 15, 0x735a2d97);
+  return (value ^ value >>> 15) >>> 0;
+}
+
+function expandSeed(word) {
+  return Array.from({ length: 8 }, (_, index) =>
+    hex(mixWord(word ^ Math.imul(index + 1, 0x9e3779b9)))).join('');
+}
+
+function randomWords(key, salt) {
+  const state = new Uint32Array(4);
+  for (let index = 0; index < 8; index++) {
+    const slot = index % 4;
+    const word = parseInt(key.slice(index * 8, index * 8 + 8), 16);
+    state[slot] = mixWord(state[slot] ^ word ^ salt ^ Math.imul(index + 1, 0x9e3779b9));
+  }
+  if (!state.some(Boolean)) state[0] = 1;
   return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    const value = Math.imul(state[1], 5);
+    const next = Math.imul(value << 7 | value >>> 25, 9) >>> 0;
+    const t = state[1] << 9;
+    state[2] ^= state[0];
+    state[3] ^= state[1];
+    state[1] ^= state[2];
+    state[0] ^= state[3];
+    state[2] ^= t;
+    state[3] = state[3] << 11 | state[3] >>> 21;
+    return next;
   };
 }
-function survey(key) {
-  const random = randomSource(key);
-  const angle = (random() - .5) * 2.5;
-  const sine = Math.sin(angle), cosine = Math.cos(angle);
-  const phase = random() * Math.PI * 2;
-  const offset = random() * .22 - .11;
-  const spurs = Array.from({length: 5}, () => ({
-    x: random() * 1.6 - .8, y: random() * 1.6 - .8,
-    height: (random() - .45) * .42, width: 8 + random() * 17,
-  }));
-  const palette = palettes[Math.floor(random() * palettes.length)];
-  const grid = Array.from({length: n + 1}, (_, j) => Array.from({length: n + 1}, (_, i) => {
-    const x = i / n * 2 - 1, y = j / n * 2 - 1;
-    const u0 = x * cosine - y * sine, v0 = x * sine + y * cosine;
-    const u = u0 + .15 * Math.sin(3 * v0 + phase) + .06 * Math.sin(7 * v0 - 2 * u0);
-    const v = v0 + .13 * Math.sin(4 * u0 - phase);
-    const ridge = Math.exp(-7 * ((u + .40 - offset) ** 2 + .42 * (v - .22) ** 2));
-    const trench = Math.exp(-5 * ((u - .43) ** 2 + .65 * (v + .17 - offset) ** 2));
-    const shoal = Math.exp(-13 * ((u + .04) ** 2 + (v + .60) ** 2));
-    const local = spurs.reduce((sum, p) => sum + p.height * Math.exp(-p.width *
-      ((u0 - p.x) ** 2 + (v0 - p.y) ** 2)), 0);
-    return .72 * ridge - .79 * trench + .29 * shoal + .24 * v + local
-      + .12 * Math.sin(3 * v + 2 * u + phase) + .03 * Math.sin(11 * u - 7 * v);
-  }));
-  return {grid, palette};
-}
-let {grid, palette} = survey(seed);
 
-function contour(context, depth) {
-  const step = span / n;
-  context.beginPath();
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const corners = [grid[y][x], grid[y][x+1], grid[y+1][x+1], grid[y+1][x]];
-    if (depth <= Math.min(...corners) || depth > Math.max(...corners)) continue;
+function survey(key) {
+  const word = randomWords(key, 0x53555256);
+  const unit = () => word() / 4294967296;
+  const form = word() % forms.length;
+  const pigment = word() % palettes.length;
+  const angle = unit() * Math.PI * 2;
+  const sine = Math.sin(angle), cosine = Math.cos(angle);
+  const turn = unit() * Math.PI * 2;
+  const offset = (unit() - .5) * .34;
+  const banks = Array.from({ length: 9 }, () => ({
+    x: unit() * 1.8 - .9, y: unit() * 1.8 - .9,
+    h: (unit() - .48) * .52, spread: 6 + 48 * unit(),
+  }));
+  const side = gridSize + 1;
+  const raw = new Float64Array(side * side);
+  let low = Infinity, high = -Infinity;
+  for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
+    const x = i / gridSize * 2 - 1, y = j / gridSize * 2 - 1;
+    const a = x * cosine - y * sine, b = x * sine + y * cosine;
+    const u = a + .23 * Math.sin(3.2 * b + turn) + .075 * Math.sin(7 * b - 2 * a);
+    const v = b + .15 * Math.sin(4.2 * a - turn);
+    const ridge = (center, width) => Math.exp(-width * (u - center) ** 2);
+    const circle = Math.hypot(u + offset, .84 * v);
+    let shape;
+    if (form === 0) {
+      shape = .72 * ridge(-.43, 13) + .56 * ridge(.36, 12) - .86 * ridge(.015 + .14 * Math.sin(v * 3), 24) + .17 * v;
+    } else if (form === 1) {
+      shape = .86 * Math.exp(-20 * (circle - .53 - .07 * Math.sin(5 * v)) ** 2)
+        - .80 * Math.exp(-9 * circle ** 2) + .23 * u;
+    } else if (form === 2) {
+      shape = .62 * Math.tanh((u + .19 * Math.sin(2.5 * v)) * 5.1)
+        - .47 * ridge(.47 + .16 * Math.sin(3 * v + turn), 28) + .22 * Math.cos(4 * v + u);
+    } else {
+      shape = .79 * Math.exp(-5 * ((u - .27) ** 2 + 2 * (v + .29) ** 2))
+        + .66 * Math.exp(-7 * ((u + .4) ** 2 + (v - .28) ** 2)) - .4 * Math.cos(2 * u - 1.72 * v);
+    }
+    for (const bank of banks) shape += bank.h * Math.exp(-bank.spread * ((u - bank.x) ** 2 + (v - bank.y) ** 2));
+    const relief = shape + .14 * Math.sin(4 * v + 2 * u + turn)
+      + .055 * Math.sin(13 * u - 8 * v) + .027 * Math.sin(24 * v + 16 * u);
+    raw[j * side + i] = relief;
+    low = Math.min(low, relief);
+    high = Math.max(high, relief);
+  }
+  let fingerprint = 0x811c9dc5;
+  const samples = Int16Array.from(raw, (value) => {
+    const depth = Math.round(quantization * (2 * (value - low) / (high - low) - 1));
+    fingerprint = Math.imul(fingerprint ^ (depth & 255), 0x01000193);
+    fingerprint = Math.imul(fingerprint ^ (depth >>> 8 & 255), 0x01000193);
+    return depth;
+  });
+  return { samples, form: forms[form], palette: palettes[pigment], fingerprint: hex(fingerprint) };
+}
+
+function tideDepth(water) {
+  return Math.round((-0.69 + water * 0.0138) * quantization);
+}
+
+function saddleShift(corners, depth) {
+  const [a,b,c,d] = corners.map((corner) => corner - depth);
+  return a * c - b * d < 0;
+}
+
+function checkBits(bytes) {
+  let value = 0xffff;
+  for (const byte of bytes) {
+    value ^= byte << 8;
+    for (let bit = 0; bit < 8; bit++) value = ((value << 1) ^ (value & 0x8000 ? 0x1021 : 0)) & 0xffff;
+  }
+  return value;
+}
+
+function encodePrint(seed, tide, transect, sampleFingerprint) {
+  const bytes = new Uint8Array(recordBytes);
+  bytes.set(mark);
+  for (let at = 0; at < 32; at++) bytes[at + 4] = parseInt(seed.slice(at * 2, at * 2 + 2), 16);
+  bytes[36] = tide;
+  bytes[37] = transect;
+  const view = new DataView(bytes.buffer);
+  view.setUint32(38, parseInt(sampleFingerprint, 16));
+  view.setUint16(42, checkBits(bytes.subarray(0, 42)));
+  return bytes;
+}
+
+function decodePrint(bytes) {
+  if (bytes.length !== recordBytes || !mark.every((value, index) => bytes[index] === value)) {
+    throw new Error('Choose a Soundings print saved from this edition.');
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (view.getUint16(42) !== checkBits(bytes.subarray(0, 42)) || bytes[36] > 100 || bytes[37] > gridSize) {
+    throw new Error('The punched margin is damaged. Try the original PNG.');
+  }
+  return {
+    seed: Array.from(bytes.subarray(4,36), (byte) => byte.toString(16).padStart(2,'0')).join(''),
+    tide: bytes[36], transect: bytes[37], sampleFingerprint: hex(view.getUint32(38)),
+  };
+}
+// survey:render
+
+const $ = (id) => document.getElementById(id);
+const chart = $('chart');
+const ctx = chart.getContext('2d');
+const layers = Array.from({ length: 3 }, () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = chart.width; canvas.height = chart.height;
+  return canvas;
+});
+const dims = { x: 50, y: 96, w: 860, h: 707 };
+const band = { x: 206, y: 72, columns: 176, cell: 4, rowGap: 5 };
+const side = gridSize + 1;
+const corners = [[0,0],[1,0],[1,1],[0,1]];
+const stages = [
+  ['The sounding grid', 'Each point is a sampled height. The seed lays out the ridges, basins, and fractures beneath the survey.'],
+  ['The cut plate', 'Contours join points of equal height. Where four edges cross in one cell, the surface decides which cuts connect.'],
+  ['The inked impression', 'Light follows the slope. Ink gathers in the low places, and a copper line draws the current tide.'],
+];
+const fallbackKey = '3ea070bbb1f4ed0d6db5ef2ff98dbe9eb2de0adbb40c05a65b187973df8bf447';
+const fullAddress = /^#([a-f\d]{64})-(\d{1,3})-(\d{1,3})$/i.exec(location.hash);
+const legacyAddress = /^#([a-f\d]{1,8})-(\d{1,3})$/i.exec(location.hash);
+const hostToken = typeof tokenData === 'undefined' ? window.tokenData : tokenData;
+const providedKey = typeof hostToken?.hash === 'string' ? hostToken.hash.replace(/^0x/i, '').toLowerCase() : '';
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+let seed = fullAddress?.[1].toLowerCase() ?? (legacyAddress ? expandSeed(parseInt(legacyAddress[1], 16)) :
+  (/^[a-f\d]{64}$/.test(providedKey) ? providedKey : fallbackKey));
+let tide = clamp(Number(fullAddress?.[2] ?? legacyAddress?.[2] ?? 44), 0, 100);
+let row = clamp(Number(fullAddress?.[3] ?? 71), 0, gridSize);
+let stage = 2, model, pendingFrame = 0, replayTimers = [];
+let importAttempt = 0;
+
+function sample(i, j) {
+  return model.samples[j * side + i];
+}
+const mapX = (i) => dims.x + i * dims.w / gridSize;
+const mapY = (j) => dims.y + j * dims.h / gridSize;
+
+function trace(brush, depth) {
+  brush.beginPath();
+  for (let j = 0; j < gridSize; j++) for (let i = 0; i < gridSize; i++) {
+    const a = sample(i,j), b = sample(i+1,j), c = sample(i+1,j+1), d = sample(i,j+1);
+    if (depth <= Math.min(a,b,c,d) || depth > Math.max(a,b,c,d)) continue;
+    const heights = [a,b,c,d];
     const crossings = [];
     for (let edge = 0; edge < 4; edge++) {
-      const next = (edge + 1) % 4, a = corners[edge], b = corners[next];
-      if ((a >= depth) === (b >= depth)) continue;
-      const t = (depth - a) / (b - a), from = cornerOffsets[edge], to = cornerOffsets[next];
-      crossings.push([margin + (x + from[0] + t * (to[0]-from[0])) * step,
-                      margin + (y + from[1] + t * (to[1]-from[1])) * step]);
+      const next = (edge + 1) % 4;
+      if ((heights[edge] >= depth) === (heights[next] >= depth)) continue;
+      const fraction = (depth - heights[edge]) / (heights[next] - heights[edge]);
+      const [x,y] = corners[edge], [nx,ny] = corners[next];
+      crossings.push([mapX(i + x + (nx-x)*fraction), mapY(j + y + (ny-y)*fraction)]);
     }
-    if (crossings.length === 4 && ((corners.reduce((a,b) => a+b, 0) / 4 >= depth) === (corners[0] >= depth)))
-      crossings.push(crossings.shift());
-    for (let i = 0; i < crossings.length; i += 2) {
-      context.moveTo(...crossings[i]);
-      context.lineTo(...crossings[i+1]);
+    if (crossings.length === 4 && saddleShift(heights, depth)) crossings.push(crossings.shift());
+    for (let part = 0; part < crossings.length; part += 2) {
+      brush.moveTo(...crossings[part]);
+      brush.lineTo(...crossings[part+1]);
     }
   }
-  context.stroke();
+  brush.stroke();
 }
-function typeset() {
-  const {abyss, shoal, major, minor} = palette;
-  ink.fillStyle = 'rgb(' + abyss.join(',') + ')';
-  ink.fillRect(0, 0, side, side);
-  const relief = document.createElement('canvas');
-  relief.width = relief.height = n + 1;
-  const surface = relief.getContext('2d');
-  const pixels = surface.createImageData(n + 1, n + 1);
-  for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) {
-    const light = Math.min(1, Math.max(0, (grid[y][x] + .82) / 1.6));
-    const shade = light * (.68 + .32 * light);
-    const at = 4 * (y * (n + 1) + x);
-    for (let channel = 0; channel < 3; channel++)
-      pixels.data[at + channel] = abyss[channel] + (shoal[channel] - abyss[channel]) * shade;
-    pixels.data[at + 3] = 255;
-  }
-  surface.putImageData(pixels, 0, 0);
-  ink.drawImage(relief, margin, margin, span, span);
-  const grain = randomSource(seed ^ 0x915d);
-  ink.fillStyle = 'rgba(238,229,199,.16)';
-  for (let i = 0; i < 5700; i++) {
-    const x = margin + grain() * span, y = margin + grain() * span;
-    ink.fillRect(x, y, grain() * 1.6 + .25, .6);
-  }
-  ink.lineJoin = 'round';
-  ink.lineWidth = 1;
-  ink.strokeStyle = major;
-  ink.globalAlpha = .42;
-  ink.strokeRect(margin - 12, margin - 12, span + 24, span + 24);
-  ink.strokeRect(margin - 4, margin - 4, span + 8, span + 8);
-  ink.beginPath();
-  for (let i = 0; i <= 40; i++) {
-    const p = margin + i * span / 40;
-    const tick = i % 5 === 0 ? 8 : 4;
-    ink.moveTo(p, margin - 12);
-    ink.lineTo(p, margin - 12 + tick);
-    ink.moveTo(margin - 12, p);
-    ink.lineTo(margin - 12 + tick, p);
-    ink.moveTo(p, side - margin + 12);
-    ink.lineTo(p, side - margin + 12 - tick);
-  }
-  ink.stroke();
-  for (let i = 0; i < 53; i++) {
-    const indexed = i % 6 === 0;
-    ink.globalAlpha = indexed ? .68 : .74;
-    ink.strokeStyle = indexed ? major : minor;
-    ink.lineWidth = indexed ? 1.25 : .74;
-    contour(ink, -.86 + i * 1.72 / 52);
-  }
-  ink.globalAlpha = .84;
-  ink.fillStyle = major;
-  ink.font = '12px ui-monospace, monospace';
-  ink.textAlign = 'center';
-  ink.fillText('N', margin + 19, margin + 22);
-  ink.fillText('⊕', side - margin - 14, side - margin - 11);
-  ink.strokeStyle = major;
-  ink.beginPath();
-  ink.moveTo(margin + 19, margin + 31);
-  ink.lineTo(margin + 19, margin + 47);
-  ink.moveTo(margin + 15, margin + 34);
-  ink.lineTo(margin + 19, margin + 31);
-  ink.lineTo(margin + 23, margin + 34);
-  ink.stroke();
-  ink.globalAlpha = 1;
+
+function color(depth, slope) {
+  const stops = model.palette.stops;
+  const value = clamp((depth / quantization + 1) * 2, 0, 3.9999);
+  const at = Math.floor(value), part = value - at;
+  return stops[at].map((channel, index) =>
+    clamp((channel + part * (stops[at+1][index] - channel)) * slope, 0, 255));
 }
-const waterline = () => -.55 + water * .011;
-let pendingFrame = 0;
-function draw() {
-  brush.drawImage(field, 0, 0);
-  const depth = waterline();
-  brush.lineJoin = 'round';
-  brush.strokeStyle = palette.light;
-  brush.globalAlpha = .20;
-  brush.lineWidth = 1;
-  contour(brush, depth - .026);
-  contour(brush, depth + .026);
-  brush.globalAlpha = .22;
-  brush.lineWidth = 7;
-  contour(brush, depth);
+
+function relief(brush) {
+  const base = document.createElement('canvas');
+  base.width = base.height = side;
+  const pixelBrush = base.getContext('2d');
+  const pixels = pixelBrush.createImageData(side, side);
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+    const i = 4 * (y * side + x);
+    const dx = sample(Math.min(gridSize, x+1), y) - sample(Math.max(0, x-1), y);
+    const dy = sample(x, Math.min(gridSize, y+1)) - sample(x, Math.max(0, y-1));
+    const slope = clamp(.94 + (0.64 * dx - dy) / 760, .50, 1.34);
+    const tone = color(sample(x,y), slope);
+    pixels.data[i] = tone[0]; pixels.data[i+1] = tone[1]; pixels.data[i+2] = tone[2]; pixels.data[i+3] = 255;
+  }
+  pixelBrush.putImageData(pixels, 0, 0);
+  brush.drawImage(base, dims.x, dims.y, dims.w, dims.h);
+}
+
+function plate(brush, impression) {
+  const { line, fine, tide: copper, pale } = model.palette;
+  brush.fillStyle = '#101917';
+  brush.fillRect(0, 0, chart.width, chart.height);
+  brush.fillStyle = impression === 1 ? '#242522' : '#15201d';
+  brush.fillRect(dims.x, dims.y, dims.w, dims.h);
+  if (impression === 2) relief(brush);
+
+  brush.save();
+  brush.beginPath();
+  brush.rect(dims.x, dims.y, dims.w, dims.h);
+  brush.clip();
+  if (impression === 0) {
+    for (let j = 0; j <= gridSize; j += 4) for (let i = 0; i <= gridSize; i += 4) {
+      const reading = sample(i,j) / quantization;
+      brush.fillStyle = reading > 0 ? copper : fine;
+      brush.globalAlpha = .26 + .64 * Math.abs(reading);
+      brush.beginPath();
+      brush.arc(mapX(i), mapY(j), 1.1 + 2.7 * Math.abs(reading), 0, Math.PI * 2);
+      brush.fill();
+    }
+  } else {
+    if (impression === 2) {
+      const grain = randomWords(seed, 0x494e4b01);
+      brush.fillStyle = pale;
+      brush.globalAlpha = .18;
+      for (let dot = 0; dot < 7300; dot++) {
+        const x = dims.x + (grain() / 4294967296) * dims.w;
+        const y = dims.y + (grain() / 4294967296) * dims.h;
+        brush.fillRect(x,y, .3 + (grain() & 7) * .19, .69);
+      }
+      brush.globalAlpha = .16;
+      brush.strokeStyle = '#08120f';
+      brush.lineWidth = 1;
+      brush.beginPath();
+      for (let y = 0; y <= gridSize; y += 3) for (let x = 0; x <= gridSize - 2; x += 3) {
+        const slope = sample(x + 2, y) - sample(x, y);
+        if (Math.abs(slope) > 180) {
+          brush.moveTo(mapX(x), mapY(y));
+          brush.lineTo(mapX(x + 1.7), mapY(y + Math.sign(slope) * 1.1));
+        }
+      }
+      brush.stroke();
+    }
+    for (let index = 1; index < 57; index++) {
+      const major = index % 7 === 0;
+      brush.globalAlpha = impression === 1 ? (major ? .82 : .48) : (major ? .60 : .40);
+      brush.strokeStyle = major ? pale : (impression === 1 ? line : fine);
+      brush.lineWidth = major ? 1.25 : .72;
+      trace(brush, Math.round(-quantization + index * 2 * quantization / 57));
+    }
+  }
+  brush.restore();
+
+  brush.strokeStyle = line;
+  brush.lineWidth = .8;
+  brush.globalAlpha = .56;
+  brush.strokeRect(dims.x - 6, dims.y - 6, dims.w + 12, dims.h + 12);
+  brush.beginPath();
+  for (let tick = 0; tick <= 32; tick++) {
+    const x = mapX(tick * gridSize / 32), y = mapY(tick * gridSize / 32);
+    brush.moveTo(x, dims.y - 6); brush.lineTo(x, dims.y - 6 - (tick % 4 ? 3 : 8));
+    brush.moveTo(dims.x - 6,y); brush.lineTo(dims.x - 6 - (tick % 4 ? 3 : 8),y);
+  }
+  brush.stroke();
   brush.globalAlpha = 1;
-  brush.lineWidth = 2.6;
-  contour(brush, depth);
+  brush.fillStyle = pale;
+  brush.font = '17px Georgia, serif';
+  brush.textAlign = 'left';
+  brush.fillText('SOUNDINGS / ' + model.form.toUpperCase(), dims.x, 59);
+  brush.textAlign = 'right';
+  brush.font = '12px monospace';
+  brush.fillText(seed.slice(0,12).toUpperCase() + '  ·  ' + algorithm, dims.x + dims.w, 59);
 }
-function scheduleDraw() {
-  if (pendingFrame) return;
-  pendingFrame = requestAnimationFrame(() => {
-    pendingFrame = 0;
-    draw();
-  });
-}
-function update() {
-  const key = seed.toString(16).padStart(6, '0').toUpperCase();
-  edition.textContent = 'Chart ' + key;
-  level.value = water + '%';
-  chart.setAttribute('aria-label', 'Bathymetric chart ' + key + ' at ' + water + '% tide');
-  history.replaceState(null, '', '#' + seed.toString(16) + '-' + water);
-  scheduleDraw();
-}
-tide.addEventListener('input', () => { water = Number(tide.value); update(); });
-document.getElementById('advance').addEventListener('click', () => {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  ({grid, palette} = survey(seed));
-  typeset();
-  update();
-});
-chart.addEventListener('pointermove', (event) => {
-  const box = chart.getBoundingClientRect();
-  const x = Math.round(((event.clientX - box.left) * side / box.width - margin) * n / span);
-  const y = Math.round(((event.clientY - box.top) * side / box.height - margin) * n / span);
-  if (x < 0 || y < 0 || x > n || y > n) {
-    probe.textContent = 'Depth contours';
-    return;
+
+function section(brush, depth) {
+  const { tide: copper, pale } = model.palette;
+  const top = 835, bottom = 938;
+  const y = (value) => bottom - 6 - (value + quantization) / (2 * quantization) * (bottom - top - 20);
+  brush.fillStyle = '#16201d';
+  brush.fillRect(dims.x, top - 12, dims.w, bottom - top + 16);
+  brush.beginPath();
+  brush.moveTo(dims.x, bottom);
+  for (let x = 0; x <= gridSize; x++) brush.lineTo(mapX(x), y(sample(x,row)));
+  brush.lineTo(dims.x + dims.w, bottom);
+  brush.closePath();
+  const gradient = brush.createLinearGradient(0, top, 0, bottom);
+  gradient.addColorStop(0, copper);
+  gradient.addColorStop(1, '#132523');
+  brush.fillStyle = gradient;
+  brush.globalAlpha = .68;
+  brush.fill();
+  brush.globalAlpha = 1;
+  brush.beginPath();
+  for (let x = 0; x <= gridSize; x++) {
+    const point = [mapX(x), y(sample(x,row))];
+    if (x === 0) brush.moveTo(...point); else brush.lineTo(...point);
   }
-  const metres = Math.round((grid[y][x] - waterline()) * 80);
-  probe.textContent = metres ? Math.abs(metres) + ' m ' + (metres < 0 ? 'below' : 'above') + ' tide' : 'At waterline';
+  brush.strokeStyle = pale;
+  brush.lineWidth = 1.45;
+  brush.stroke();
+  brush.strokeStyle = copper;
+  brush.globalAlpha = .8;
+  brush.setLineDash([6, 5]);
+  brush.beginPath();
+  brush.moveTo(dims.x, y(depth)); brush.lineTo(dims.x + dims.w, y(depth));
+  brush.stroke();
+  brush.setLineDash([]);
+  brush.globalAlpha = 1;
+  brush.fillStyle = pale;
+  brush.font = '13px monospace';
+  brush.textAlign = 'left';
+  brush.fillText('SECTION ' + String(row).padStart(3,'0') + '  /  TIDE ' + tide + '%', dims.x, 966);
+  brush.textAlign = 'right';
+  brush.fillText(model.fingerprint.toUpperCase(), dims.x + dims.w, 966);
+}
+
+function drawMargin() {
+  ctx.fillStyle = '#aebdb0';
+  ctx.textAlign = 'left';
+  ctx.font = '11px monospace';
+  ctx.fillText('PUNCHED SOUNDING', dims.x, band.y + 8);
+  const data = encodePrint(seed, tide, row, model.fingerprint);
+  for (let bit = 0; bit < data.length * 8; bit++) {
+    const set = data[bit >> 3] & 128 >> (bit & 7);
+    ctx.fillStyle = set ? '#eee0bd' : '#2a4137';
+    ctx.fillRect(band.x + (bit % band.columns) * band.cell,
+      band.y + Math.floor(bit / band.columns) * band.rowGap, band.cell - 1, band.cell - 1);
+  }
+}
+
+function draw() {
+  ctx.drawImage(layers[stage], 0, 0);
+  const depth = tideDepth(tide);
+  const copper = model.palette.tide;
+  if (stage === 2) {
+    ctx.strokeStyle = copper;
+    ctx.globalAlpha = .20; ctx.lineWidth = 6.4; trace(ctx,depth);
+    ctx.globalAlpha = .45; ctx.lineWidth = .95; trace(ctx,depth-72); trace(ctx,depth+72);
+    ctx.globalAlpha = 1; ctx.lineWidth = 1.9; trace(ctx,depth);
+  }
+  ctx.strokeStyle = copper;
+  ctx.lineWidth = .8;
+  ctx.globalAlpha = stage === 2 ? .55 : .84;
+  ctx.setLineDash([3,7]);
+  ctx.beginPath();
+  ctx.moveTo(dims.x, mapY(row)); ctx.lineTo(dims.x+dims.w,mapY(row));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  section(ctx, depth);
+  drawMargin();
+}
+
+function updateAddress() {
+  history.replaceState(null, '', '#' + seed + '-' + tide + '-' + row);
+  $('level').value = tide + '%';
+  $('row-number').value = String(row).padStart(3,'0');
+  $('tide').value = tide;
+  $('transect').value = row;
+  if (pendingFrame) return;
+  pendingFrame = requestAnimationFrame(() => { pendingFrame = 0; draw(); });
+}
+
+function impression(index) {
+  stage = index;
+  for (const button of document.querySelectorAll('[data-stage]')) button.setAttribute('aria-pressed', Number(button.dataset.stage) === stage);
+  $('stage-title').textContent = stages[index][0];
+  $('stage-note').textContent = stages[index][1];
+  updateAddress();
+}
+
+function rebuild(nextModel = survey(seed)) {
+  model = nextModel;
+  for (let i = 0; i < layers.length; i++) plate(layers[i].getContext('2d'), i);
+  window.$features = { Landform: model.form, Pigment: model.palette.name, Samples: model.samples.length };
+  $('edition').textContent = model.form + ' · ' + seed.slice(0,8).toUpperCase();
+  $('full-seed').textContent = seed;
+  $('form').textContent = model.form;
+  $('pigment').textContent = model.palette.name;
+  $('samples').textContent = model.samples.length.toLocaleString('en');
+  $('signature').textContent = model.fingerprint.toUpperCase();
+  impression(stage);
+}
+
+function stopReplay() {
+  replayTimers.forEach(clearTimeout);
+  replayTimers = [];
+  $('replay').textContent = 'Replay the making';
+}
+function takeSounding(event, select) {
+  const box = chart.getBoundingClientRect();
+  const x = Math.round(((event.clientX - box.left) * chart.width / box.width - dims.x) * gridSize / dims.w);
+  const y = Math.round(((event.clientY - box.top) * chart.height / box.height - dims.y) * gridSize / dims.h);
+  if (x < 0 || x > gridSize || y < 0 || y > gridSize) return;
+  const depth = Math.round((sample(x,y) - tideDepth(tide)) * 90 / quantization);
+  $('probe').value = depth === 0 ? 'At the tide line' : Math.abs(depth) + ' m ' + (depth < 0 ? 'below' : 'above') + ' tide';
+  if (select) { row = y; updateAddress(); }
+}
+
+$('tide').addEventListener('input', (event) => { tide = Number(event.target.value); updateAddress(); });
+$('transect').addEventListener('input', (event) => { row = Number(event.target.value); updateAddress(); });
+for (const button of document.querySelectorAll('[data-stage]')) {
+  button.addEventListener('click', () => { stopReplay(); impression(Number(button.dataset.stage)); });
+}
+$('replay').addEventListener('click', () => {
+  if (replayTimers.length) { stopReplay(); return; }
+  impression(0);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $('replay').textContent = 'Pause replay';
+  replayTimers = [
+    setTimeout(() => impression(1), 1450),
+    setTimeout(() => { impression(2); stopReplay(); }, 3100),
+  ];
 });
-chart.addEventListener('pointerleave', () => { probe.textContent = 'Depth contours'; });
-document.getElementById('save').addEventListener('click', () => {
+$('advance').addEventListener('click', () => {
+  stopReplay();
+  const words = randomWords(seed, 0x45444954);
+  seed = Array.from({ length: 8 }, () => hex(words())).join('');
+  rebuild();
+});
+chart.addEventListener('pointermove', (event) => takeSounding(event, false));
+chart.addEventListener('pointerleave', () => { $('probe').value = 'Move over the plate to take a sounding.'; });
+chart.addEventListener('click', (event) => takeSounding(event, true));
+chart.addEventListener('keydown', (event) => {
+  if (!['ArrowUp','ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  row = clamp(row + (event.key === 'ArrowUp' ? -1 : 1), 0, gridSize);
+  updateAddress();
+});
+function download(href, name) {
+  const anchor = document.createElement('a');
+  anchor.download = name; anchor.href = href;
+  anchor.click();
+}
+
+async function readPrint(file) {
+  const head = new DataView(await file.slice(0,24).arrayBuffer());
+  if (file.size > 12_000_000 || head.byteLength < 24 || head.getUint32(0) !== 0x89504e47 ||
+      head.getUint32(4) !== 0x0d0a1a0a || head.getUint32(12) !== 0x49484452 ||
+      head.getUint32(16) !== chart.width || head.getUint32(20) !== chart.height) {
+    throw new Error('Use an original 960 × 980 Soundings PNG.');
+  }
+  const image = new Image();
+  const local = URL.createObjectURL(file);
+  image.src = local;
+  try {
+    await image.decode();
+    const surface = document.createElement('canvas');
+    surface.width = band.columns * band.cell;
+    surface.height = band.rowGap * 2;
+    const brush = surface.getContext('2d');
+    brush.drawImage(image, -band.x, -band.y);
+    const pixels = brush.getImageData(0,0,surface.width,surface.height).data;
+    const data = new Uint8Array(recordBytes);
+    for (let bit = 0; bit < data.length * 8; bit++) {
+      const x = (bit % band.columns) * band.cell + 1;
+      const y = Math.floor(bit / band.columns) * band.rowGap + 1;
+      if (pixels[(y * surface.width + x) * 4] > 125) data[bit >> 3] |= 128 >> (bit & 7);
+    }
+    return decodePrint(data);
+  } finally { URL.revokeObjectURL(local); }
+}
+$('save').addEventListener('click', () => {
+  stopReplay();
+  impression(2);
   draw();
-  const link = document.createElement('a');
-  link.download = 'soundings-' + seed.toString(16) + '-' + water + '.png';
-  link.href = chart.toDataURL('image/png');
-  link.click();
+  download(chart.toDataURL('image/png'), 'soundings-' + seed.slice(0,12) + '-' + tide + '.png');
 });
-typeset();
-update();
+$('record').addEventListener('click', () => {
+  const record = { algorithm, seed, tide, transect: row, sampleGrid: [side,side],
+    quantization, sampleFingerprint: model.fingerprint, traits: window.$features };
+  const blob = URL.createObjectURL(new Blob([JSON.stringify(record,null,2) + '\n'], { type:'application/json' }));
+  download(blob,'soundings-' + seed.slice(0,12) + '.json');
+  setTimeout(() => URL.revokeObjectURL(blob), 1000);
+  $('notice').value = 'Survey record saved.';
+});
+$('read-print').addEventListener('change', async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+  const attempt = ++importAttempt;
+  try {
+    const recovered = await readPrint(file);
+    if (attempt !== importAttempt) return;
+    const next = survey(recovered.seed);
+    if (next.fingerprint !== recovered.sampleFingerprint) throw new Error('The recovered sounding has a different fingerprint.');
+    stopReplay();
+    seed = recovered.seed; tide = recovered.tide; row = recovered.transect; stage = 2;
+    rebuild(next);
+    $('notice').value = 'Sounding recovered from the punched margin.';
+  } catch (error) {
+    if (attempt === importAttempt) $('notice').value = error.message;
+  }
+});
+rebuild();
+requestAnimationFrame(() => { if (typeof window.renderPreview === 'function') window.renderPreview(); });
 </script>
 </body>
 </html>
